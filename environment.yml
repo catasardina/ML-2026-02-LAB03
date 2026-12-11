@@ -1,0 +1,12 @@
+name: lab03-ml-2026-2
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - scikit-learn=1.7.2
+  - numpy=2.2.6
+  - scipy=1.15.3
+  - pandas=2.2.3
+  - joblib=1.5.2
+  - pillow=11.3.0
+  - threadpoolctl=3.6.0
