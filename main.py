@@ -89,6 +89,50 @@ def ejecutar_piloto(args: argparse.Namespace) -> None:
     pd.DataFrame(resumen).to_csv(salida / "resumen_cv.csv", index=False)
     print(f"Resultados en {salida}")
 
+TODAS = "todas"
+MODOS = ("piloto", "busquedas", "evaluar", "analizar", "todo")
+
+
+def bases_de(args: argparse.Namespace) -> tuple[str, ...]:
+    return BASES if args.base == TODAS else (args.base,)
+
+def busqueda_terminada(carpeta: Path) -> bool:
+    # resumen_cv.csv es lo último que escribe ejecutar_piloto.
+    return (carpeta / "resumen_cv.csv").exists() and all(
+        (carpeta / f"{estrategia}.joblib").exists() for estrategia in ("grid", "random")
+    )
+def ejecutar_busquedas(args: argparse.Namespace) -> None:
+    """Repite el piloto para las 9 combinaciones de cada base (18 búsquedas por base)."""
+    for base in bases_de(args):
+        for embedding in EMBEDDINGS:
+            for ensamble in ESPACIOS:
+                carpeta = args.salida / base / f"{embedding}_{ensamble}"
+                if busqueda_terminada(carpeta) and not args.forzar:
+                    print(f"{base} {embedding}+{ensamble}: ya terminada, se omite")
+                    continue
+                combinacion = argparse.Namespace(
+                    **{**vars(args), "base": base, "embedding": embedding, "ensamble": ensamble}
+                )
+                ejecutar_piloto(combinacion)
+
+def ejecutar_evaluacion(args: argparse.Namespace) -> None:
+    from src.evaluacion import evaluar_base, pendientes, unir_resumenes
+
+    for base in bases_de(args):
+        faltan = pendientes(args.salida, base)
+        if faltan:
+            # TEST solo se consulta cuando terminan las 18 búsquedas de la base.
+            print(f"{base}: faltan {len(faltan)} de 9 combinaciones ({', '.join(faltan)}); "
+                  "no se evalúa en TEST todavía")
+            continue
+        evaluar_base(base, args.salida, args.cache)
+    unir_resumenes(args.salida)
+
+def ejecutar_analisis(args: argparse.Namespace) -> None:
+    from src.analisis import analizar
+
+    analizar(args.salida)
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -99,7 +143,26 @@ def main() -> None:
     parser.add_argument("--ensamble", choices=ESPACIOS, default="rf")
     parser.add_argument("--cache", type=Path, default=Path("data/cache"))
     parser.add_argument("--salida", type=Path, default=Path("resultados/piloto"))
-    ejecutar_piloto(parser.parse_args())
+    parser.add_argument(
+        "--modo", choices=MODOS, default="piloto",
+        help="piloto: una combinación (por defecto); busquedas: las 9 combinaciones de "
+             "--base; evaluar: TEST de las bases terminadas; analizar: tablas y figuras; "
+             "todo: busquedas + evaluar + analizar",
+    )
+    parser.add_argument("--forzar", action="store_true",
+                        help="repetir búsquedas que ya terminaron")
+    args = parser.parse_args()
+
+    if args.modo == "piloto":
+        if args.base == TODAS:
+            parser.error("el modo piloto usa una sola base")
+        ejecutar_piloto(args)
+    if args.modo in ("busquedas", "todo"):
+        ejecutar_busquedas(args)
+    if args.modo in ("evaluar", "todo"):
+        ejecutar_evaluacion(args)
+    if args.modo in ("analizar", "todo"):
+        ejecutar_analisis(args)
 
 
 if __name__ == "__main__":
