@@ -138,9 +138,9 @@ with izq:
 with der:
     correcto = pred[i] == y[i]
     if correcto:
-        st.success(f"Acierto · ID predicho {pred[i]} · {nombres[pred[i]]}", icon="Acierto")
+        st.success(f"Acierto · ID predicho {pred[i]} · {nombres[pred[i]]}", icon="✅")
     else:
-        st.error(f"Error · ID predicho {pred[i]} · {nombres[pred[i]]}", icon ="Error")
+        st.error(f"Error · ID predicho {pred[i]} · {nombres[pred[i]]}", icon ="❌")
     st.caption(f"Probabilidad de la clase predicha: {proba[i, pred[i]]:.3f} · "
                f"de la clase real: {proba[i, y[i]]:.3f}")
 
