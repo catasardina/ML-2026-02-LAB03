@@ -138,7 +138,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Ejecuta el piloto de validación cruzada del Laboratorio 03."
     )
-    parser.add_argument("--base", choices=BASES, default="olivetti")
+    parser.add_argument("--base", choices=(*BASES, TODAS), default="olivetti")
     parser.add_argument("--embedding", choices=EMBEDDINGS, default="pca")
     parser.add_argument("--ensamble", choices=ESPACIOS, default="rf")
     parser.add_argument("--cache", type=Path, default=Path("data/cache"))
